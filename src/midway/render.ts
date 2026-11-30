@@ -1,5 +1,6 @@
 import { canvasFont, theme } from '../carnival';
 import bannerUrl from './aidevcon-banner.png';
+import { mixColor } from './daylight';
 import { palette } from './palette';
 import {
   CART_KINDS,
@@ -58,6 +59,49 @@ function stroke(ctx: Ctx, points: readonly Pt[], color: string, width: number) {
 }
 
 const lerp = (a: number, b: number, s: number) => a + (b - a) * s;
+
+/**
+ * The midway's lights for one frame. Windows are lit as they're drawn; bulbs
+ * are collected here and lit by `drawLights` once the scene has been shaded.
+ */
+export interface Lights {
+  /** From 0 (off, by day) to 1 (full on, at night). */
+  level: number;
+  bulbs: [number, number][];
+}
+
+/** A window or doorway: dark by day, lit at night. */
+function opening(lights: Lights) {
+  return lights.level > 0
+    ? mixColor(palette.opening, palette.windowLit, lights.level)
+    : palette.opening;
+}
+
+function bulb(lights: Lights, x: number, y: number) {
+  if (lights.level > 0) lights.bulbs.push([x, y]);
+}
+
+/** Glows round every bulb collected this frame. Draw it after the night shade. */
+export function drawLights(ctx: Ctx, lights: Lights) {
+  if (lights.level <= 0 || lights.bulbs.length === 0) return;
+  ctx.globalAlpha = 0.3 * lights.level;
+  ctx.fillStyle = palette.bulb;
+  ctx.beginPath();
+  for (const [x, y] of lights.bulbs) {
+    ctx.moveTo(x + 3.2, y);
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.globalAlpha = lights.level;
+  ctx.fillStyle = palette.bulbCore;
+  ctx.beginPath();
+  for (const [x, y] of lights.bulbs) {
+    ctx.moveTo(x + 1.1, y);
+    ctx.arc(x, y, 1.1, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
 
 /** A tile-aligned box, `z` pixels off the ground and `h` pixels tall. */
 function box(
@@ -499,6 +543,7 @@ function roundTent(
   roof: number,
   colors: Stripes,
   t: number,
+  lights: Lights,
   flagColor: string = palette.gold,
 ) {
   const c = at(cx, cy);
@@ -512,7 +557,7 @@ function roundTent(
   poly(
     ctx,
     [...door, [door[6][0], top[1] + 6], [top[0], top[1]], [door[0][0], top[1] + 6]],
-    palette.opening,
+    opening(lights),
   );
   stroke(ctx, [door[0], [door[0][0] + 2, top[1] + 8], [top[0], top[1]]], palette.gold, 2);
   stroke(ctx, [door[6], [door[6][0] - 2, top[1] + 8], [top[0], top[1]]], palette.gold, 2);
@@ -526,10 +571,10 @@ function roundTent(
   flag(ctx, c[0], apex - 2, t, flagColor);
 }
 
-function bigTop(ctx: Ctx, prop: Prop, t: number) {
+function bigTop(ctx: Ctx, prop: Prop, t: number, lights: Lights) {
   const cx = prop.x + prop.w / 2;
   const cy = prop.y + prop.h / 2;
-  roundTent(ctx, cx, cy, 1.9, 38, 46, RED, t, palette.red);
+  roundTent(ctx, cx, cy, 1.9, 38, 46, RED, t, lights, palette.red);
   const c = at(cx, cy);
   // A second ring of bunting, and gold lights round the wall.
   ringFlags(ctx, c, 1.5, 38 + 22, t, 12);
@@ -537,6 +582,7 @@ function bigTop(ctx: Ctx, prop: Prop, t: number) {
     const angle = 0.2 + (i / 8) * (Math.PI - 0.4);
     const p = rimPoint(c, 1.92, angle, 10);
     oval(ctx, p[0], p[1], 1.4, 1.4, Math.sin(t * 4 + i) > 0 ? palette.gold : palette.cream);
+    bulb(lights, p[0], p[1]);
   }
 }
 
@@ -645,7 +691,7 @@ function carousel(ctx: Ctx, prop: Prop, t: number) {
 // ── Square things ─────────────────────────────────────────────────────────
 
 /** A tent with a ridged roof running along the x axis. */
-function peakedTent(ctx: Ctx, prop: Prop, t: number) {
+function peakedTent(ctx: Ctx, prop: Prop, t: number, lights: Lights) {
   const colors = prop.variant % 2 === 0 ? BLUE : RED;
   const x0 = prop.x + 0.2;
   const x1 = prop.x + prop.w - 0.2;
@@ -690,7 +736,7 @@ function peakedTent(ctx: Ctx, prop: Prop, t: number) {
     at(x1, ym, wall * 0.95),
     at(x1, ym + 0.2, wall * 0.8),
   ];
-  poly(ctx, door, palette.opening);
+  poly(ctx, door, opening(lights));
   stroke(ctx, [door[0], door[4], door[3]], palette.gold, 1.6);
   stroke(ctx, [door[1], door[2], door[3]], palette.gold, 1.6);
 
@@ -1005,7 +1051,7 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
   );
 }
 
-function ticketBooth(ctx: Ctx, prop: Prop) {
+function ticketBooth(ctx: Ctx, prop: Prop, lights: Lights) {
   const x = prop.x + 0.15;
   const y = prop.y + 0.15;
   poly(ctx, rectPoints({ x: x + 0.2, y: y + 0.2, w: 0.7, h: 0.7 }), palette.shadow);
@@ -1018,7 +1064,7 @@ function ticketBooth(ctx: Ctx, prop: Prop) {
       at(x + 0.55, y + 0.7, 20),
       at(x + 0.15, y + 0.7, 20),
     ],
-    palette.opening,
+    opening(lights),
   );
   for (let i = 0; i < 6; i++) {
     const xa = lerp(x - 0.05, x + 0.75, i / 6);
@@ -1237,7 +1283,7 @@ function buntingPole(ctx: Ctx, prop: Prop) {
 }
 
 /** Bunting between the poles, skipping any strung outside the view. */
-export function drawBunting(ctx: Ctx, map: MidwayMap, t: number, view: Box) {
+export function drawBunting(ctx: Ctx, map: MidwayMap, t: number, view: Box, lights: Lights) {
   map.bunting.forEach(([a, b], n) => {
     const p = at(a.x + 0.5, a.y + 0.5, POLE_HEIGHT - 2);
     const q = at(b.x + 0.5, b.y + 0.5, POLE_HEIGHT - 2);
@@ -1252,10 +1298,11 @@ export function drawBunting(ctx: Ctx, map: MidwayMap, t: number, view: Box) {
     }
     stroke(ctx, points, palette.woodDark, 0.6);
     flags(ctx, points, t, 4, n);
+    for (let i = 1; i < count; i++) bulb(lights, points[i][0], points[i][1]);
   });
 }
 
-function ferrisWheel(ctx: Ctx, prop: Prop, t: number) {
+function ferrisWheel(ctx: Ctx, prop: Prop, t: number, lights: Lights) {
   const cx = prop.x + prop.w / 2;
   const cy = prop.y + prop.h / 2;
   const radius = 60;
@@ -1336,6 +1383,16 @@ function ferrisWheel(ctx: Ctx, prop: Prop, t: number) {
   oval(ctx, hub[0], hub[1], 7, 7, palette.wood);
   oval(ctx, hub[0], hub[1], 3.5, 3.5, palette.woodDark);
   legs(spread + 0.15, palette.cream);
+  // Bulbs round the front rim and along its spokes.
+  for (let i = 0; i < cars * 2; i++) {
+    const angle = turn + ((i + 0.5) / (cars * 2)) * Math.PI * 2;
+    const [bx, by] = onWheel(spread, angle);
+    bulb(lights, bx, by);
+  }
+  for (let i = 0; i < cars; i++) {
+    const [bx, by] = onWheel(spread, turn + (i / cars) * Math.PI * 2, radius * 0.6);
+    bulb(lights, bx, by);
+  }
   box(ctx, cx - 0.6, cy - 0.5, 1.2, 1, 0, 4, palette.creamShade, palette.cream, palette.creamShade);
 }
 
@@ -1388,7 +1445,7 @@ function target(ctx: Ctx, r: number) {
   });
 }
 
-function booth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean) {
+function booth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean, lights: Lights) {
   const open = slot.gameId !== undefined;
   const scheme = open ? BOOTH_SCHEMES[slot.index % BOOTH_SCHEMES.length] : CLOSED_SCHEME;
   const x0 = slot.x + 0.15;
@@ -1410,7 +1467,7 @@ function booth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean
     poly(
       ctx,
       [at(a.x, a.y, 9), at(b.x, b.y, 9), at(b.x, b.y, wall - 7), at(a.x, a.y, wall - 7)],
-      palette.opening,
+      open ? opening(lights) : palette.opening,
     );
     if (open) {
       for (let i = 0; i < 4; i++) {
@@ -1694,15 +1751,21 @@ export interface Cloud {
   speed: number;
 }
 
-export function drawCloud(ctx: Ctx, x: number, y: number, size: number) {
-  ctx.fillStyle = palette.cloud;
+export function drawCloud(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  size: number,
+  colors: { cloud: string; cloudShade: string },
+) {
+  ctx.fillStyle = colors.cloud;
   ctx.beginPath();
   ctx.roundRect(x - 30 * size, y - 8 * size, 60 * size, 12 * size, 6 * size);
   ctx.arc(x - 14 * size, y - 8 * size, 11 * size, 0, Math.PI * 2);
   ctx.arc(x + 4 * size, y - 13 * size, 15 * size, 0, Math.PI * 2);
   ctx.arc(x + 20 * size, y - 6 * size, 9 * size, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = palette.cloudShade;
+  ctx.fillStyle = colors.cloudShade;
   ctx.beginPath();
   ctx.roundRect(x - 30 * size, y, 60 * size, 4 * size, 2 * size);
   ctx.fill();
@@ -1734,10 +1797,10 @@ export function drawFloaters(ctx: Ctx, floaters: readonly Floater[]) {
 
 // ── Everything else ───────────────────────────────────────────────────────
 
-export function drawProp(ctx: Ctx, prop: Prop, t: number) {
+export function drawProp(ctx: Ctx, prop: Prop, t: number, lights: Lights) {
   switch (prop.kind) {
     case 'big-top':
-      return bigTop(ctx, prop, t);
+      return bigTop(ctx, prop, t, lights);
     case 'round-tent': {
       const colors = TENT_COLORS[prop.variant % TENT_COLORS.length];
       return roundTent(
@@ -1749,13 +1812,14 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
         34,
         colors,
         t,
+        lights,
         prop.variant % 2 ? palette.blue : palette.gold,
       );
     }
     case 'peaked-tent':
-      return peakedTent(ctx, prop, t);
+      return peakedTent(ctx, prop, t, lights);
     case 'ferris-wheel':
-      return ferrisWheel(ctx, prop, t);
+      return ferrisWheel(ctx, prop, t, lights);
     case 'carousel':
       return carousel(ctx, prop, t);
     case 'wagon':
@@ -1763,7 +1827,7 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
     case 'cart':
       return cart(ctx, prop, t);
     case 'ticket-booth':
-      return ticketBooth(ctx, prop);
+      return ticketBooth(ctx, prop, lights);
     case 'bench':
       return bench(ctx, prop);
     case 'planter':
@@ -1777,8 +1841,15 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
   }
 }
 
-export function drawBooth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean) {
-  booth(ctx, slot, name, t, glow);
+export function drawBooth(
+  ctx: Ctx,
+  slot: BoothSlot,
+  name: string,
+  t: number,
+  glow: boolean,
+  lights: Lights,
+) {
+  booth(ctx, slot, name, t, glow, lights);
 }
 
 /** A rounded callout with a line of text, pointing down at a screen point. */
