@@ -12,6 +12,14 @@ const RAILS = [
 ];
 const TARGETS_PER_RAIL = 3;
 
+export const GOLDEN_DUCK = {
+  radius: 18,
+  /** About double the top rail's speed. */
+  speed: RAILS[0].speed * 2,
+  points: 100,
+  bonusShots: 2,
+} as const;
+
 export interface Target {
   x: number;
   y: number;
@@ -35,6 +43,12 @@ export interface Splash {
 
 export interface WaterCannonState {
   targets: Target[];
+  /** The golden duck on the top rail, or null while none is racing. */
+  goldenDuck: Target | null;
+  /** Shots fired so far this round. */
+  fired: number;
+  /** Shot counts, in order, at which a golden duck still has to launch. */
+  duckAt: number[];
   shots: Shot[];
   splashes: Splash[];
   tank: number;
@@ -42,7 +56,29 @@ export interface WaterCannonState {
   phase: 'playing' | 'over';
 }
 
-export function createState(): WaterCannonState {
+/** A small seeded random number generator (mulberry32), returning [0, 1). */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Picks when golden ducks launch: once or twice a round, after the 3rd to 6th
+ * shot and, for a second duck, 4 to 6 shots after the first.
+ */
+export function planGoldenDucks(random: () => number): number[] {
+  const first = 3 + Math.floor(random() * 4);
+  if (random() < 0.5) return [first];
+  return [first, first + 4 + Math.floor(random() * 3)];
+}
+
+export function createState(random: () => number = Math.random): WaterCannonState {
   const spacing = WIDTH / TARGETS_PER_RAIL;
   const targets = RAILS.flatMap((rail) =>
     Array.from({ length: TARGETS_PER_RAIL }, (_, i) => ({
@@ -52,7 +88,17 @@ export function createState(): WaterCannonState {
       speed: rail.speed,
     })),
   );
-  return { targets, shots: [], splashes: [], tank: TANK_SIZE, score: 0, phase: 'playing' };
+  return {
+    targets,
+    goldenDuck: null,
+    fired: 0,
+    duckAt: planGoldenDucks(random),
+    shots: [],
+    splashes: [],
+    tank: TANK_SIZE,
+    score: 0,
+    phase: 'playing',
+  };
 }
 
 /** Faster targets are worth more: 10 points per 60 px/s, rounded up. */
@@ -77,6 +123,7 @@ export function fire(state: WaterCannonState, aimX: number, aimY: number): boole
     vy: (dy / length) * SHOT_SPEED,
   });
   state.tank -= 1;
+  state.fired += 1;
   return true;
 }
 
@@ -88,10 +135,32 @@ export function step(state: WaterCannonState, dt: number): void {
     if (target.x < -target.radius) target.x = WIDTH + target.radius;
   }
 
+  const duck = state.goldenDuck;
+  if (duck) {
+    duck.x += duck.speed * dt;
+    // The golden duck crosses once, then leaves.
+    if (duck.x > WIDTH + duck.radius) state.goldenDuck = null;
+  } else if (state.duckAt.length > 0 && state.fired >= state.duckAt[0]) {
+    state.duckAt.shift();
+    state.goldenDuck = {
+      x: -GOLDEN_DUCK.radius,
+      y: RAILS[0].y,
+      radius: GOLDEN_DUCK.radius,
+      speed: GOLDEN_DUCK.speed,
+    };
+  }
+
   const remaining: Shot[] = [];
   for (const shot of state.shots) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
+    if (state.goldenDuck && isHit(shot, state.goldenDuck)) {
+      state.score += GOLDEN_DUCK.points;
+      state.tank += GOLDEN_DUCK.bonusShots;
+      state.splashes.push({ x: state.goldenDuck.x, y: state.goldenDuck.y, age: 0 });
+      state.goldenDuck = null;
+      continue;
+    }
     const target = state.targets.find((t) => isHit(shot, t));
     if (target) {
       state.score += scoreForHit(target);
@@ -144,6 +213,27 @@ function draw(
     ctx.fillStyle = colors.stripeB;
     ctx.beginPath();
     ctx.arc(target.x, target.y, target.radius * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (state.goldenDuck) {
+    const { x, y, radius } = state.goldenDuck;
+    ctx.fillStyle = colors.accent;
+    ctx.beginPath();
+    ctx.ellipse(x, y + radius * 0.2, radius, radius * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.7, y - radius * 0.5, radius * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = colors.stripeA;
+    ctx.beginPath();
+    ctx.moveTo(x + radius * 1.1, y - radius * 0.6);
+    ctx.lineTo(x + radius * 1.6, y - radius * 0.4);
+    ctx.lineTo(x + radius * 1.1, y - radius * 0.3);
+    ctx.fill();
+    ctx.fillStyle = colors.background;
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.85, y - radius * 0.6, radius * 0.1, 0, Math.PI * 2);
     ctx.fill();
   }
 
