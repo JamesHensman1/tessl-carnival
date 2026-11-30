@@ -1,0 +1,36 @@
+{
+  "name": "tessl-carnival",
+  "dependencies": {},
+  "schedules": {
+    "rule-mining": {
+      "cron": "0 6 * * 1",
+      "description": "Mistakes code review keeps catching on pull requests",
+      "action": {
+        "skill": "file:tessl-factory#rule-mining",
+        "environment": "tessl-carnival-env",
+        "agent": "claude-code",
+        "model": "claude-sonnet-5-5"
+      }
+    },
+    "doc-gardening": {
+      "cron": "0 6 * * 3",
+      "description": "Docs and agent instructions that no longer match the code",
+      "action": {
+        "skill": "file:tessl-factory#doc-gardening",
+        "environment": "tessl-carnival-env",
+        "agent": "claude-code",
+        "model": "claude-sonnet-5-5"
+      }
+    },
+    "test-health": {
+      "cron": "0 6 * * 5",
+      "description": "Tests that can't fail or don't check what they claim",
+      "action": {
+        "skill": "file:tessl-factory#test-health",
+        "environment": "tessl-carnival-env",
+        "agent": "claude-code",
+        "model": "claude-sonnet-5-5"
+      }
+    }
+  }
+}
