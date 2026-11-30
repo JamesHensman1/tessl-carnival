@@ -39,7 +39,9 @@ fork, not to everyone who forks this repository.
 | `npm run check`  | Lint, check formatting, type-check and test everything    |
 | `npm run build`  | Build the site into `dist/`                               |
 
-Run `npm run check` before you finish any change. CI runs the same command.
+Run `npm run check` before you finish any change. CI runs the same steps as
+parallel jobs (`lint`, `format`, `typecheck`, `test` on Node 22.13 and 24,
+`build`, and a non-blocking `audit`), and `ci-ok` is the check that must pass.
 
 Every change reaches `main` through a pull request, and CI must pass before it
 merges. Nobody pushes to `main` directly.
