@@ -140,15 +140,28 @@ function isWeather(value: string | null): value is Weather {
 }
 
 /**
+ * The season the carnival shows when no holiday falls on the date. Other
+ * holidays still take over on their own dates; `?season=none` turns it off.
+ */
+export const DEFAULT_SEASON: Season = 'christmas';
+
+/** The season for a date, falling back to the default when no holiday is on. */
+export function seasonOrDefault(date: Date): Season {
+  const season = seasonFor(date);
+  return season === 'none' ? DEFAULT_SEASON : season;
+}
+
+/**
  * The season and weather for a date. `search` is a query string such as
  * `location.search`: a valid `?season=` or `?weather=` overrides the date's.
+ * With no override, a date outside every holiday shows the default season.
  */
 export function currentConditions(date: Date, search: string): Conditions {
   const params = new URLSearchParams(search);
   const season = params.get('season');
   const weather = params.get('weather');
   return {
-    season: isSeason(season) ? season : seasonFor(date),
+    season: isSeason(season) ? season : seasonOrDefault(date),
     weather: isWeather(weather) ? weather : weatherFor(date),
   };
 }
