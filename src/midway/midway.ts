@@ -1,9 +1,11 @@
+import { BUBBLE_RISE, BUBBLE_TIME, createChatter, updateChatter } from './chatter';
 import { cyclePhase, daylight, frozenTime, TIME_PHASES } from './daylight';
 import { palette } from './palette';
 import {
   archBounds,
   BOOTH_SIGN_HEIGHT,
   boothBounds,
+  bubbleSize,
   drawArch,
   drawBooth,
   drawBunting,
@@ -20,6 +22,7 @@ import {
   label,
   PLAYER_LOOK,
   propBounds,
+  speechBubble,
   visitorLook,
   type Box,
   type Cloud,
@@ -102,6 +105,12 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   ];
   const strolls = strollTiles(map);
   const visitors = createVisitors(map, 9, Math.random);
+  const chatter = createChatter(Math.random);
+  // Bubble sizes in the map's pixels, so the chatter can keep them off the player.
+  const measureBubble = (text: string) => {
+    const size = bubbleSize(ctx, text);
+    return { w: size.w / zoom, h: size.h / zoom };
+  };
   const clouds: Cloud[] = Array.from({ length: 9 }, (_, i) => ({
     x: i / 9 + Math.random() * 0.08,
     y: Math.random(),
@@ -395,9 +404,14 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     }
     drawLights(ctx, lights);
 
-    // The prompt over the booth in reach, at full resolution.
+    // Speech bubbles and the prompt over the booth in reach, at full resolution.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const { speaker, text, age } of chatter.bubbles) {
+      const p = toScreen(speaker.x, speaker.y);
+      const fade = Math.min(1, age * 6, (BUBBLE_TIME - age) * 6);
+      speechBubble(ctx, text, (p.x - cam.x) * zoom, (p.y - BUBBLE_RISE - cam.y) * zoom, fade);
+    }
     if (inReach?.gameId) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const c = toScreen(inReach.x + 1, inReach.y + 1);
       label(
         ctx,
@@ -438,6 +452,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     else player.walking = false;
 
     for (const visitor of visitors) updateVisitor(map, visitor, dt, Math.random, strolls);
+    updateChatter(chatter, visitors, player, options.games, dt, Math.random, measureBubble);
 
     const reach = boothInReach(map, player);
     if (reach !== inReach) {
