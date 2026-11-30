@@ -25,6 +25,17 @@ shots back in your tank.
 
 Your final score is saved to the carnival's score board when the game ends.
 
+## Prizes
+
+Your best score wins a prize, shown on the booth card on the midway with the
+next prize to aim for:
+
+| Prize       | Best score |
+| ----------- | ---------- |
+| Sticker     | 100        |
+| Goldfish    | 200        |
+| Giant Teddy | 300        |
+
 ## Options
 
 Add `?shots=25` to the page URL to change the size of the tank, for example
