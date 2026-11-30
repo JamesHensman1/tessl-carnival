@@ -152,6 +152,16 @@ export function seasonOrDefault(date: Date): Season {
 }
 
 /**
+ * The query string that flips Christmas on or off from the current season,
+ * keeping every other parameter. Used by the season button on the midway.
+ */
+export function toggledSeasonSearch(search: string, current: Season): string {
+  const params = new URLSearchParams(search);
+  params.set('season', current === 'christmas' ? 'none' : 'christmas');
+  return `?${params.toString()}`;
+}
+
+/**
  * The season and weather for a date. `search` is a query string such as
  * `location.search`: a valid `?season=` or `?weather=` overrides the date's.
  * With no override, a date outside every holiday shows the default season.

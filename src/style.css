@@ -120,6 +120,21 @@ body[data-view='midway'] main {
   cursor: pointer;
 }
 
+.season-toggle {
+  position: absolute;
+  bottom: 16px;
+  right: 70px;
+  padding: 6px 10px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
 .midway-help {
   bottom: 16px;
   left: 16px;
