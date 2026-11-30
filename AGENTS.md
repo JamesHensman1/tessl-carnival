@@ -48,6 +48,10 @@ merges. Nobody pushes to `main` directly.
 
 ```txt
 index.html                the midway page
+.tessl-code-review.yml    which lenses Tessl Code Review runs on each pull request
+review-lenses/            the review lenses that file lists
+  review-carnival-house-rules/  checks house rules 1 to 5 in games
+  review-*/               the four default lenses from tessl/code-review@0.5.0
 WORKSHOP.md               the workshop: the schedule, and a choice of two paths
 workshop/
   agent.md                the agent path: set up from your coding agent
