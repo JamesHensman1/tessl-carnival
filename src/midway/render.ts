@@ -1876,3 +1876,44 @@ export function label(ctx: Ctx, text: string, x: number, y: number) {
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y + 1);
 }
+
+// ── Speech bubbles ────────────────────────────────────────────────────────
+
+const BUBBLE_PAD = 10;
+const BUBBLE_TAIL = 6;
+
+/** How big a speech bubble is, tail included, in canvas pixels. */
+export function bubbleSize(ctx: Ctx, text: string) {
+  ctx.font = canvasFont('small', 'bold');
+  return {
+    w: ctx.measureText(text).width + BUBBLE_PAD * 2,
+    h: theme.font.small + BUBBLE_PAD + BUBBLE_TAIL,
+  };
+}
+
+/** A visitor's speech bubble, its tail pointing down at (x, y). */
+export function speechBubble(ctx: Ctx, text: string, x: number, y: number, alpha = 1) {
+  const { colors, radius } = theme;
+  const { w, h } = bubbleSize(ctx, text);
+  const body = h - BUBBLE_TAIL;
+  const top = y - h;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = colors.text;
+  ctx.strokeStyle = colors.background;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, top, w, body, Math.min(radius, body / 2));
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 5, top + body - 1);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + 5, top + body - 1);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.background;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, top + body / 2 + 1);
+  ctx.globalAlpha = 1;
+}
