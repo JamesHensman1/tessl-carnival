@@ -19,6 +19,7 @@ jobs:
   # failing on every merge until someone turns it on.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       enabled: ${{ steps.pages.outputs.enabled }}
     steps:
@@ -48,6 +49,7 @@ jobs:
     needs: check
     if: needs.check.outputs.enabled == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
