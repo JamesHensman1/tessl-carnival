@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   currentConditions,
+  DEFAULT_SEASON,
   easterSunday,
   seasonFor,
   thanksgivingDay,
@@ -140,7 +141,7 @@ describe('currentConditions', () => {
 
   it('uses the date when there are no overrides', () => {
     expect(currentConditions(july, '')).toEqual({
-      season: seasonFor(july),
+      season: DEFAULT_SEASON,
       weather: weatherFor(july),
     });
   });
@@ -156,12 +157,26 @@ describe('currentConditions', () => {
 
   it('ignores values that are not a season or a weather', () => {
     expect(currentConditions(july, '?season=summer&weather=hail')).toEqual({
-      season: seasonFor(july),
+      season: DEFAULT_SEASON,
       weather: weatherFor(july),
     });
     expect(currentConditions(july, '?season=&weather=SUNNY')).toEqual({
-      season: seasonFor(july),
+      season: DEFAULT_SEASON,
       weather: weatherFor(july),
     });
+  });
+
+  it('shows Christmas by default when no holiday is on', () => {
+    expect(seasonFor(july)).toBe('none');
+    expect(DEFAULT_SEASON).toBe('christmas');
+    expect(currentConditions(day(2026, 11, 30), '').season).toBe('christmas');
+  });
+
+  it('lets other holidays take over on their dates', () => {
+    expect(currentConditions(day(2026, 10, 31), '').season).toBe('halloween');
+  });
+
+  it('turns the default off with ?season=none', () => {
+    expect(currentConditions(july, '?season=none').season).toBe('none');
   });
 });
