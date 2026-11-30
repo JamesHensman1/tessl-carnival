@@ -1,5 +1,12 @@
 import './style.css';
-import { applyTheme, bestScore, prizeText, type CarnivalGame } from './carnival';
+import {
+  applyTheme,
+  bestScore,
+  isMuted,
+  prizeText,
+  toggleMuted,
+  type CarnivalGame,
+} from './carnival';
 import { registry } from './games';
 import { startMidway } from './midway/midway';
 import type { BoothSlot } from './midway/world';
@@ -23,8 +30,9 @@ function renderMidway() {
       <canvas class="midway-map" aria-label="The carnival midway. Walk up to a booth to play its game."></canvas>
       <p class="midway-help">
         <kbd>WASD</kbd> or <kbd>arrows</kbd> to walk, or click where you want to go.
-        <kbd>E</kbd> to play.
+        <kbd>E</kbd> to play. <kbd>M</kbd> to mute.
       </p>
+      <button class="sound-toggle" type="button"></button>
       <p class="midway-credit">
         Built with
         <a href="https://tessl.io/?utm_source=carnival&amp;utm_medium=midway-credit&amp;utm_campaign=tessl-carnival" target="_blank" rel="noopener">Tessl</a>
@@ -101,12 +109,33 @@ function renderMidway() {
     if (game) link.href = `#/play/${game.id}`;
   };
 
+  const soundButton = app.querySelector<HTMLButtonElement>('.sound-toggle')!;
+  const showSound = () => {
+    soundButton.textContent = isMuted() ? '🔇' : '🔊';
+    soundButton.setAttribute('aria-label', isMuted() ? 'Turn sound on' : 'Mute sound');
+    soundButton.setAttribute('aria-pressed', String(isMuted()));
+  };
+  showSound();
+  soundButton.addEventListener('click', () => {
+    toggleMuted();
+    showSound();
+  });
+  const onMuteKey = (event: KeyboardEvent) => {
+    if (event.code !== 'KeyM' || event.metaKey || event.ctrlKey || event.altKey) return;
+    toggleMuted();
+    showSound();
+  };
+  window.addEventListener('keydown', onMuteKey);
+
   const midway = startMidway(app.querySelector('canvas')!, {
     games: registry.all(),
     onPlay: (gameId) => (location.hash = `#/play/${gameId}`),
     onReach: showBooth,
   });
-  stop = midway.stop;
+  stop = () => {
+    window.removeEventListener('keydown', onMuteKey);
+    midway.stop();
+  };
 }
 
 function renderGame(game: CarnivalGame) {
