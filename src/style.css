@@ -242,6 +242,15 @@ kbd {
   display: none;
 }
 
+.booth-card .prize {
+  margin: -6px 0 12px;
+  color: var(--color-accent);
+}
+
+.booth-card .prize:empty {
+  display: none;
+}
+
 .play {
   display: inline-block;
   padding: 8px 20px;
