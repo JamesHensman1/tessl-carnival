@@ -169,6 +169,17 @@ kbd {
   text-transform: uppercase;
 }
 
+.midway-guide .passport {
+  margin: 0 0 6px;
+  color: var(--color-muted);
+}
+
+.midway-guide .passport.complete,
+.midway-guide .stamp {
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
 .midway-guide ul {
   margin: 0;
   padding: 0;

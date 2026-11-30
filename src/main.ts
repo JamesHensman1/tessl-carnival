@@ -3,6 +3,7 @@ import { applyTheme, bestScore, type CarnivalGame } from './carnival';
 import { registry } from './games';
 import { startMidway } from './midway/midway';
 import type { BoothSlot } from './midway/world';
+import { passport, passportText } from './passport';
 import { carnivalLink, REPO_URL, shareLinks } from './share';
 
 applyTheme();
@@ -39,6 +40,7 @@ function renderMidway() {
       </p>
       <nav class="midway-guide" aria-label="Booths">
         <h2>Booths</h2>
+        <p class="passport"></p>
         <ul></ul>
       </nav>
       <div class="booth-card" aria-live="polite" hidden>
@@ -57,11 +59,26 @@ function renderMidway() {
     app.querySelector<HTMLElement>('.midway-share')!.hidden = false;
   }
 
+  const stamps = passport(
+    registry.all().map((game) => game.id),
+    bestScore,
+  );
+  const progress = app.querySelector<HTMLElement>('.midway-guide .passport')!;
+  progress.textContent = passportText(stamps);
+  progress.classList.toggle('complete', stamps.complete);
+
   const guide = app.querySelector('.midway-guide ul')!;
   for (const game of registry.all()) {
     const item = document.createElement('li');
     item.innerHTML = `<a href="#/play/${game.id}"><span class="name"></span> <span class="best"></span></a>`;
     item.querySelector('.name')!.textContent = game.name;
+    if (stamps.stamped.has(game.id)) {
+      const stamp = document.createElement('span');
+      stamp.className = 'stamp';
+      stamp.title = 'Stamped: you have played this booth';
+      stamp.textContent = '★';
+      item.querySelector('.name')!.prepend(stamp, ' ');
+    }
     item.querySelector('.best')!.textContent = bestText(game);
     guide.append(item);
   }
