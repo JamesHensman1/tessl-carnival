@@ -293,6 +293,11 @@ export const waterCannon: CarnivalGame = {
   id: 'water-cannon',
   name: 'Water Cannon',
   description: 'Soak the targets before your tank runs dry. Faster targets score more.',
+  prizes: [
+    { name: 'Sticker', minScore: 100 },
+    { name: 'Goldfish', minScore: 200 },
+    { name: 'Giant Teddy', minScore: 300 },
+  ],
 
   start(canvas) {
     const ctx = canvas.getContext('2d');
