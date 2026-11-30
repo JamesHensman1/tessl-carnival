@@ -326,7 +326,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     const cam = { x: Math.round(camera.x * k) / k, y: Math.round(camera.y * k) / k };
     const visible: Box = { left: cam.x, top: cam.y, right: cam.x + view.w, bottom: cam.y + view.h };
     ctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
-    drawField(ctx, visible);
+    drawField(ctx, visible, season);
     if (ground) {
       const bounds = groundBounds(map);
       if (ground.scale === k) {

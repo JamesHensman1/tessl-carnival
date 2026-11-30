@@ -10,7 +10,7 @@ import {
   twinkleOn,
   updateSnow,
 } from './christmas';
-import { palette, seasonColors } from './palette';
+import { palette, seasonColors, snowGround } from './palette';
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed = 1) {
@@ -27,6 +27,15 @@ describe('seasonColors', () => {
     expect(colors.path).toBe(theme.colors.stripeB);
     expect(colors.frost).toBe(theme.colors.water);
     expect(colors.frostAlpha).toBeGreaterThan(0);
+  });
+
+  it('covers the ground in snow at Christmas', () => {
+    expect(seasonColors('christmas').ground).toBe(snowGround);
+    expect(snowGround.field).not.toBe(palette.grass);
+  });
+
+  it('keeps the grass green in every other season', () => {
+    expect(seasonColors('none').ground).toBeUndefined();
   });
 
   it('leaves every other season as the midway is today', () => {
