@@ -7,7 +7,9 @@ import {
   toggleMuted,
   type CarnivalGame,
 } from './carnival';
+import { currentConditions } from './carnival/season';
 import { registry } from './games';
+import { boothOrder, CHRISTMAS_GAME_ID, isChristmas } from './midway/christmas';
 import { startMidway } from './midway/midway';
 import type { BoothSlot } from './midway/world';
 import { passport, passportText } from './passport';
@@ -25,6 +27,7 @@ function bestText(game: CarnivalGame): string {
 
 function renderMidway() {
   document.body.dataset.view = 'midway';
+  const { season } = currentConditions(new Date(), location.search);
   app.innerHTML = `
     <section class="midway">
       <canvas class="midway-map" aria-label="The carnival midway. Walk up to a booth to play its game."></canvas>
@@ -77,10 +80,12 @@ function renderMidway() {
   progress.classList.toggle('complete', stamps.complete);
 
   const guide = app.querySelector('.midway-guide ul')!;
-  for (const game of registry.all()) {
+  for (const game of boothOrder(registry.all(), season)) {
     const item = document.createElement('li');
     item.innerHTML = `<a href="#/play/${game.id}"><span class="name"></span> <span class="best"></span></a>`;
     item.querySelector('.name')!.textContent = game.name;
+    if (isChristmas(season) && game.id === CHRISTMAS_GAME_ID)
+      item.querySelector('.name')!.append(' 🎄');
     if (stamps.stamped.has(game.id)) {
       const stamp = document.createElement('span');
       stamp.className = 'stamp';
@@ -131,6 +136,7 @@ function renderMidway() {
     games: registry.all(),
     onPlay: (gameId) => (location.hash = `#/play/${gameId}`),
     onReach: showBooth,
+    season,
   });
   stop = () => {
     window.removeEventListener('keydown', onMuteKey);

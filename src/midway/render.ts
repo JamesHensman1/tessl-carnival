@@ -1,7 +1,16 @@
 import { canvasFont, theme } from '../carnival';
+import type { Season } from '../carnival/season';
 import bannerUrl from './aidevcon-banner.png';
+import {
+  drawChristmasTree,
+  drawStringLight,
+  drawWreath,
+  isChristmas,
+  TREE_HEIGHT,
+  type Greens,
+} from './christmas';
 import { mixColor } from './daylight';
-import { palette } from './palette';
+import { palette, seasonColors } from './palette';
 import {
   CART_KINDS,
   toScreen,
@@ -183,13 +192,20 @@ function scallops(
 }
 
 /** Little triangular flags hanging along a line of screen points. */
-function flags(ctx: Ctx, points: readonly Pt[], t: number, size = 5, phase = 0) {
+function flags(
+  ctx: Ctx,
+  points: readonly Pt[],
+  t: number,
+  size = 5,
+  phase = 0,
+  colors: readonly string[] = palette.bunting,
+) {
   let n = 0;
   for (let i = 0; i < points.length - 1; i++) {
     const [x0, y0] = points[i];
     const [x1, y1] = points[i + 1];
     const flutter = Math.sin(t * 4 + i * 0.9 + phase) * 1.2;
-    ctx.fillStyle = palette.bunting[n++ % palette.bunting.length];
+    ctx.fillStyle = colors[n++ % colors.length];
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
@@ -325,7 +341,11 @@ export interface GroundLayer {
  * when that would make the canvas too big, so its size stays bounded however
  * long the midway grows.
  */
-export function drawGroundLayer(map: MidwayMap, wanted: number): GroundLayer {
+export function drawGroundLayer(
+  map: MidwayMap,
+  wanted: number,
+  season: Season = 'none',
+): GroundLayer {
   const bounds = groundBounds(map);
   const area = (bounds.right - bounds.left) * (bounds.bottom - bounds.top);
   const scale = Math.min(wanted, Math.sqrt(MAX_GROUND_PIXELS / area));
@@ -338,7 +358,13 @@ export function drawGroundLayer(map: MidwayMap, wanted: number): GroundLayer {
   // Lighter plots of grass inside the hedge, raised a little above the paths.
   poly(ctx, rectPoints({ x: 0, y: 0, w: map.width, h: map.height }), palette.grassLight);
   for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.grassEdge);
-  for (const path of map.paths) poly(ctx, rectPoints(path), palette.path);
+  const colors = seasonColors(season);
+  for (const path of map.paths) poly(ctx, rectPoints(path), colors.path);
+  if (colors.frost) {
+    ctx.globalAlpha = colors.frostAlpha ?? 1;
+    for (const path of map.paths) poly(ctx, rectPoints(path), colors.frost);
+    ctx.globalAlpha = 1;
+  }
 
   // Tufts of grass.
   ctx.strokeStyle = palette.grassDark;
@@ -1283,7 +1309,15 @@ function buntingPole(ctx: Ctx, prop: Prop) {
 }
 
 /** Bunting between the poles, skipping any strung outside the view. */
-export function drawBunting(ctx: Ctx, map: MidwayMap, t: number, view: Box, lights: Lights) {
+export function drawBunting(
+  ctx: Ctx,
+  map: MidwayMap,
+  t: number,
+  view: Box,
+  lights: Lights,
+  season: Season = 'none',
+) {
+  const colors = seasonColors(season).bunting;
   map.bunting.forEach(([a, b], n) => {
     const p = at(a.x + 0.5, a.y + 0.5, POLE_HEIGHT - 2);
     const q = at(b.x + 0.5, b.y + 0.5, POLE_HEIGHT - 2);
@@ -1297,7 +1331,11 @@ export function drawBunting(ctx: Ctx, map: MidwayMap, t: number, view: Box, ligh
       points.push([lerp(p[0], q[0], s), lerp(p[1], q[1], s) + 4 * sag * s * (1 - s)]);
     }
     stroke(ctx, points, palette.woodDark, 0.6);
-    flags(ctx, points, t, 4, n);
+    flags(ctx, points, t, 4, n, colors);
+    // At Christmas, string lights along the bunting, lit all day.
+    if (isChristmas(season))
+      for (let i = 1; i < count; i++)
+        drawStringLight(ctx, points[i][0], points[i][1], t, i + n * count);
     for (let i = 1; i < count; i++) bulb(lights, points[i][0], points[i][1]);
   });
 }
@@ -1445,7 +1483,15 @@ function target(ctx: Ctx, r: number) {
   });
 }
 
-function booth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean, lights: Lights) {
+function booth(
+  ctx: Ctx,
+  slot: BoothSlot,
+  name: string,
+  t: number,
+  glow: boolean,
+  lights: Lights,
+  season: Season,
+) {
   const open = slot.gameId !== undefined;
   const scheme = open ? BOOTH_SCHEMES[slot.index % BOOTH_SCHEMES.length] : CLOSED_SCHEME;
   const x0 = slot.x + 0.15;
@@ -1596,6 +1642,10 @@ function booth(ctx: Ctx, slot: BoothSlot, name: string, t: number, glow: boolean
         ctx.arc(-28 + i * (56 / 7), -10, 1.2, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    if (isChristmas(season)) {
+      drawWreath(ctx, -30, 0, 5, GREENS);
+      drawWreath(ctx, 30, 0, 5, GREENS);
     }
   });
 }
@@ -1848,8 +1898,38 @@ export function drawBooth(
   t: number,
   glow: boolean,
   lights: Lights,
+  season: Season = 'none',
 ) {
-  booth(ctx, slot, name, t, glow, lights);
+  booth(ctx, slot, name, t, glow, lights, season);
+}
+
+// ── Christmas ─────────────────────────────────────────────────────────────
+
+/** The tree and wreaths take their greens from the hedges. */
+const GREENS: Greens = {
+  leaf: palette.hedgeLight,
+  leafShade: palette.hedge,
+  trunk: palette.woodDark,
+};
+
+/** The tile the Christmas tree stands on: the far end of the avenue, on its middle line. */
+export function christmasTreeTile(map: MidwayMap): Point {
+  const avenue = map.paths[0];
+  return { x: map.avenueX + 1, y: avenue.y - 1 };
+}
+
+/** The screen box the Christmas tree is drawn in. */
+export function christmasTreeBounds(map: MidwayMap): Box {
+  const tile = christmasTreeTile(map);
+  const [x, y] = at(tile.x, tile.y + 0.5);
+  return { left: x - 30, right: x + 30, top: y - TREE_HEIGHT - 4, bottom: y + 4 };
+}
+
+export function drawTree(ctx: Ctx, map: MidwayMap, t: number) {
+  const tile = christmasTreeTile(map);
+  const [x, y] = at(tile.x, tile.y + 0.5);
+  oval(ctx, x + 6, y + 2, 26, 9, palette.shadow);
+  drawChristmasTree(ctx, x, y, t, GREENS);
 }
 
 /** A rounded callout with a line of text, pointing down at a screen point. */

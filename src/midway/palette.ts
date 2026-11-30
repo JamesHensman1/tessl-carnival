@@ -1,4 +1,6 @@
 import { theme } from '../carnival';
+import type { Season } from '../carnival/season';
+import { christmasPalette, isChristmas } from './christmas';
 
 const { colors } = theme;
 
@@ -91,3 +93,17 @@ export const palette = {
     },
   },
 } as const;
+
+/** The colours a season can change on the map: the bunting and the paths. */
+export interface SeasonColors {
+  bunting: readonly string[];
+  path: string;
+  /** Laid over the paths at `frostAlpha`; with no frost, the paths are as they are. */
+  frost?: string;
+  frostAlpha?: number;
+}
+
+/** The bunting and path colours for a season. Only Christmas changes them. */
+export function seasonColors(season: Season): SeasonColors {
+  return isChristmas(season) ? christmasPalette : palette;
+}
