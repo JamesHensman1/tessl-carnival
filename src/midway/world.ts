@@ -181,7 +181,7 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
 
   // Beside the booths: wagons and carts on the left, a tent and carts on the right.
   const side = FIRST_ROW_Y;
-  // A billboard for AI DevCon London, rising above the peaked tent on the right.
+  // A billboard for jwhensman.com, rising above the peaked tent on the right.
   add('billboard', 19, side - 1, 3, 1);
   add('wagon', 2, side, 3, 1, 0);
   add('wagon', 2, side + 2, 3, 1, 1);
