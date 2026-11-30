@@ -76,7 +76,7 @@ describe('snowCount', () => {
 
   it('never passes the cap, however big the screen', () => {
     expect(snowCount(7680, 4320)).toBe(SNOW_CAP);
-    expect(SNOW_CAP).toBeLessThanOrEqual(150);
+    expect(SNOW_CAP).toBeLessThanOrEqual(400);
   });
 });
 

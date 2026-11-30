@@ -57,9 +57,9 @@ export function lightColor(i: number): string {
 // ── Snow ──────────────────────────────────────────────────────────────────
 
 /** The most snowflakes ever on screen, so the snow stays fast on slow laptops. */
-export const SNOW_CAP = 120;
+export const SNOW_CAP = 360;
 /** Screen pixels of view per snowflake, before the cap. */
-const PIXELS_PER_FLAKE = 6000;
+const PIXELS_PER_FLAKE = 1800;
 
 /** How many snowflakes a view `width` by `height` CSS pixels gets: never more than the cap. */
 export function snowCount(width: number, height: number): number {
@@ -83,7 +83,7 @@ export function createSnow(count: number, random: () => number): Snowflake[] {
   return Array.from({ length: Math.min(SNOW_CAP, Math.max(0, count)) }, () => ({
     x: random(),
     y: random(),
-    size: 0.8 + random() * 1.4,
+    size: 1.1 + random() * 2.2,
     speed: 0.04 + random() * 0.05,
     phase: random() * Math.PI * 2,
   }));
