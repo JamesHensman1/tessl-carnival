@@ -1,4 +1,13 @@
+import type { Season } from '../carnival/season';
 import { BUBBLE_RISE, BUBBLE_TIME, createChatter, updateChatter } from './chatter';
+import {
+  createSnow,
+  drawSnow,
+  isChristmas,
+  snowCount,
+  updateSnow,
+  type Snowflake,
+} from './christmas';
 import { cyclePhase, daylight, frozenTime, TIME_PHASES } from './daylight';
 import { palette } from './palette';
 import {
@@ -6,6 +15,8 @@ import {
   BOOTH_SIGN_HEIGHT,
   boothBounds,
   bubbleSize,
+  christmasTreeBounds,
+  christmasTreeTile,
   drawArch,
   drawBooth,
   drawBunting,
@@ -16,6 +27,7 @@ import {
   drawGroundLayer,
   drawLights,
   drawProp,
+  drawTree,
   drawWalker,
   groundBounds,
   HORIZON,
@@ -55,6 +67,8 @@ export interface MidwayOptions {
   onPlay(gameId: string): void;
   /** Called whenever the booth in reach changes. */
   onReach(booth: BoothSlot | undefined): void;
+  /** The carnival season. At Christmas the midway is dressed for it. */
+  season?: Season;
 }
 
 export interface MidwayControls {
@@ -85,6 +99,13 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   if (!ctx) throw new Error('Canvas 2D is not available');
 
   const map = layoutMidway(options.games.map((g) => g.id));
+  const season = options.season ?? 'none';
+  const christmas = isChristmas(season);
+  if (christmas) {
+    // Nobody walks through the tree: block the two avenue tiles it stands across.
+    const tree = christmasTreeTile(map);
+    for (const x of [tree.x - 1, tree.x]) map.blocked[tree.y * map.width + x] = true;
+  }
   const names = new Map(options.games.map((g) => [g.id, g.name]));
   const player = createWalker(returnTo ?? map.spawn);
   // Booths and scenery never move, so work out where each one sits once.
@@ -117,6 +138,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     speed: 3 + Math.random() * 4,
   }));
   const floaters: Floater[] = [];
+  let snow: Snowflake[] = [];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // `?time=night` (or day, or sunset) holds the sky still, for screenshots.
   const frozen = frozenTime(window.location.search);
@@ -147,7 +169,9 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       Math.min(3, Math.min(canvas.clientWidth / 720, canvas.clientHeight / 540)),
     );
     view = { w: canvas.clientWidth / zoom, h: canvas.clientHeight / zoom };
-    ground = drawGroundLayer(map, zoom * dpr);
+    ground = drawGroundLayer(map, zoom * dpr, season);
+    if (christmas)
+      snow = createSnow(snowCount(canvas.clientWidth, canvas.clientHeight), Math.random);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -376,11 +400,17 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
         draw: () => drawWalker(ctx, player, PLAYER_LOOK, true, t),
       },
     ];
+    if (christmas) {
+      const tree = christmasTreeTile(map);
+      const box = christmasTreeBounds(map);
+      const depth = tree.x + tree.y + 0.5;
+      drawables.push({ depth, box, draw: () => faded(box, depth, () => drawTree(ctx, map, t)) });
+    }
     for (const item of scenery) {
       if (!onScreen(item.box)) continue;
       const { depth, box, booth, prop, name } = item;
       const paint = booth
-        ? () => drawBooth(ctx, booth, name, t, booth === inReach, lights)
+        ? () => drawBooth(ctx, booth, name, t, booth === inReach, lights, season)
         : () => drawProp(ctx, prop!, t, lights);
       drawables.push({ depth, box, draw: () => faded(box, depth, paint) });
     }
@@ -391,7 +421,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
 
     drawFrontHedge(ctx, map);
     if (onScreen(archBounds(map))) faded(archBounds(map), Infinity, () => drawArch(ctx, map, t));
-    drawBunting(ctx, map, t, visible, lights);
+    drawBunting(ctx, map, t, visible, lights, season);
     drawFloaters(ctx, floaters);
 
     // Evening and night: one wash over the whole scene, then the lights on top.
@@ -405,6 +435,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
 
     // Speech bubbles and the prompt over the booth in reach, at full resolution.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (christmas) drawSnow(ctx, snow, canvas.clientWidth, canvas.clientHeight);
     for (const { speaker, text, age } of chatter.bubbles) {
       const p = toScreen(speaker.x, speaker.y);
       const fade = Math.min(1, age * 6, (BUBBLE_TIME - age) * 6);
@@ -460,6 +491,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     }
 
     updateFloaters(dt);
+    if (christmas && !calm) updateSnow(snow, dt, time / 1000);
     updateCamera(dt);
     draw(time / 1000);
     frame = requestAnimationFrame(loop);
