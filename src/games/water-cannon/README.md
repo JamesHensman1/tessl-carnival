@@ -18,6 +18,11 @@ Each target scores 10 points for every 60 px/s of speed, rounded up:
 | Middle | 120 px/s | 20     |
 | Bottom | 60 px/s  | 10     |
 
+Once or twice a round, after a few shots, a golden duck races across the top
+rail at 360 px/s, double the top rail's speed. It crosses once, in a little over
+two seconds, and leaves if you miss it. Hitting it scores 100 points and puts 2
+shots back in your tank.
+
 Your final score is saved to the carnival's score board when the game ends.
 
 ## Options
@@ -27,6 +32,7 @@ Add `?shots=25` to the page URL to change the size of the tank, for example
 
 ## Files
 
-- `game.ts`: the game logic (`createState`, `fire`, `step`, `scoreForHit`) and the
+- `game.ts`: the game logic (`createState`, `fire`, `step`, `scoreForHit`,
+  `planGoldenDucks`) and the
   `waterCannon` entry, the default export the midway finds.
 - `game.test.ts`: tests for the game logic.
