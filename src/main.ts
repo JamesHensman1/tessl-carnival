@@ -1,5 +1,5 @@
 import './style.css';
-import { applyTheme, bestScore, type CarnivalGame } from './carnival';
+import { applyTheme, bestScore, prizeText, type CarnivalGame } from './carnival';
 import { registry } from './games';
 import { startMidway } from './midway/midway';
 import type { BoothSlot } from './midway/world';
@@ -47,6 +47,7 @@ function renderMidway() {
         <h2></h2>
         <p class="description"></p>
         <p class="best"></p>
+        <p class="prize"></p>
         <a class="play">Play</a>
       </div>
     </section>`;
@@ -92,6 +93,9 @@ function renderMidway() {
     card.querySelector('.description')!.textContent =
       game?.description ?? 'This booth is waiting for a game. Build one and it opens here.';
     card.querySelector('.best')!.textContent = game ? bestText(game) : '';
+    card.querySelector('.prize')!.textContent = game?.prizes
+      ? prizeText(bestScore(game.id), game.prizes)
+      : '';
     const link = card.querySelector<HTMLAnchorElement>('.play')!;
     link.hidden = !game;
     if (game) link.href = `#/play/${game.id}`;
