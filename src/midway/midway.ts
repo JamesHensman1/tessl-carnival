@@ -1,3 +1,4 @@
+import { cyclePhase, daylight, frozenTime, TIME_PHASES } from './daylight';
 import { palette } from './palette';
 import {
   archBounds,
@@ -11,6 +12,7 @@ import {
   drawFrontHedge,
   drawField,
   drawGroundLayer,
+  drawLights,
   drawProp,
   drawWalker,
   groundBounds,
@@ -23,6 +25,7 @@ import {
   type Cloud,
   type Floater,
   type GroundLayer,
+  type Lights,
 } from './render';
 import {
   boothInReach,
@@ -107,6 +110,8 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   }));
   const floaters: Floater[] = [];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // `?time=night` (or day, or sunset) holds the sky still, for screenshots.
+  const frozen = frozenTime(window.location.search);
   let nextFloater = 2;
   let inReach: BoothSlot | undefined;
   let destination: Point | undefined;
@@ -261,12 +266,15 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   };
 
   const draw = (t: number) => {
+    const light = daylight(frozen ? TIME_PHASES[frozen] : cyclePhase(t));
+    const lights: Lights = { level: light.lights, bulbs: [] };
+
     // The sky, and clouds drifting slowly behind the midway.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const horizon = (HORIZON - camera.y) * zoom;
     const sky = ctx.createLinearGradient(0, horizon - 260 * zoom, 0, horizon);
-    sky.addColorStop(0, palette.skyHigh);
-    sky.addColorStop(1, palette.sky);
+    sky.addColorStop(0, light.skyHigh);
+    sky.addColorStop(1, light.sky);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.clientWidth, Math.max(0, horizon + 2));
 
@@ -278,7 +286,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
           span) -
         100;
       const y = HORIZON - camera.y - 50 - cloud.y * 100;
-      drawCloud(ctx, x, y, cloud.size);
+      drawCloud(ctx, x, y, cloud.size, light);
     }
 
     // Snap the camera to whole device pixels so the pre-drawn ground stays crisp.
@@ -364,8 +372,8 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       if (!onScreen(item.box)) continue;
       const { depth, box, booth, prop, name } = item;
       const paint = booth
-        ? () => drawBooth(ctx, booth, name, t, booth === inReach)
-        : () => drawProp(ctx, prop!, t);
+        ? () => drawBooth(ctx, booth, name, t, booth === inReach, lights)
+        : () => drawProp(ctx, prop!, t, lights);
       drawables.push({ depth, box, draw: () => faded(box, depth, paint) });
     }
     drawables
@@ -375,8 +383,17 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
 
     drawFrontHedge(ctx, map);
     if (onScreen(archBounds(map))) faded(archBounds(map), Infinity, () => drawArch(ctx, map, t));
-    drawBunting(ctx, map, t, visible);
+    drawBunting(ctx, map, t, visible, lights);
     drawFloaters(ctx, floaters);
+
+    // Evening and night: one wash over the whole scene, then the lights on top.
+    if (light.shadeAlpha > 0) {
+      ctx.globalAlpha = light.shadeAlpha;
+      ctx.fillStyle = light.shade;
+      ctx.fillRect(visible.left, visible.top, view.w, view.h);
+      ctx.globalAlpha = 1;
+    }
+    drawLights(ctx, lights);
 
     // The prompt over the booth in reach, at full resolution.
     if (inReach?.gameId) {

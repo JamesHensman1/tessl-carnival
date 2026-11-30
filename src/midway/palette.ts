@@ -3,15 +3,11 @@ import { theme } from '../carnival';
 const { colors } = theme;
 
 /**
- * The midway map's daytime palette. Tent reds, creams and golds come from the
- * carnival theme; the sky, grass, paths and other scenery shades only the map
- * uses live here.
+ * The midway map's palette. Tent reds, creams and golds come from the carnival
+ * theme; the sky, grass, paths and other scenery shades only the map uses live
+ * here. The scenery is drawn in daylight; `times` darkens it towards night.
  */
 export const palette = {
-  sky: '#38b4e6',
-  skyHigh: '#1f9bd6',
-  cloud: '#bfeafc',
-  cloudShade: '#94d8f4',
   haze: '#5fc3b8',
 
   grass: '#a5c43a',
@@ -55,4 +51,43 @@ export const palette = {
   pants: ['#2d3a6b', '#3b2a4f', '#5a4a3a'],
   bunting: [colors.stripeA, colors.accent, '#2b8ccc', colors.stripeB],
   balloons: [colors.stripeA, colors.accent, '#2b8ccc', colors.water, '#f59ac0'],
+
+  /** Light from tent windows and string lights after dark. */
+  windowLit: '#ffc861',
+  bulb: colors.accent,
+  bulbCore: '#fff4c2',
+
+  /**
+   * How the midway looks at each time of day. `shade` is laid over the whole
+   * scene at `shadeAlpha`; by day it is clear.
+   */
+  times: {
+    day: {
+      skyHigh: '#1f9bd6',
+      sky: '#38b4e6',
+      cloud: '#bfeafc',
+      cloudShade: '#94d8f4',
+      shade: '#c2456b',
+      shadeAlpha: 0,
+      lights: 0,
+    },
+    sunset: {
+      skyHigh: '#6a4c9c',
+      sky: '#f79a5b',
+      cloud: '#ffd1a8',
+      cloudShade: '#f0a487',
+      shade: '#c2456b',
+      shadeAlpha: 0.16,
+      lights: 0.6,
+    },
+    night: {
+      skyHigh: '#0b0a2a',
+      sky: '#2e2670',
+      cloud: '#4a4680',
+      cloudShade: '#3a3670',
+      shade: colors.background,
+      shadeAlpha: 0.55,
+      lights: 1,
+    },
+  },
 } as const;
