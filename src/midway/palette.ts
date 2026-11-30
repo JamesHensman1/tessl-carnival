@@ -94,16 +94,36 @@ export const palette = {
   },
 } as const;
 
-/** The colours a season can change on the map: the bunting and the paths. */
+/** The ground colours that replace the grass: the open field, the plots inside the hedge, path edges and tufts. */
+export interface GroundColors {
+  field: string;
+  plot: string;
+  edge: string;
+  tuft: string;
+}
+
+/** Snow lying on the ground at Christmas, with a faint blue in the shadows. */
+export const snowGround: GroundColors = {
+  field: '#e9f1f8',
+  plot: '#f7faff',
+  edge: '#d3e2ef',
+  tuft: '#bfd3e5',
+};
+
+/** The colours a season can change on the map: the bunting, the paths and the ground. */
 export interface SeasonColors {
   bunting: readonly string[];
   path: string;
   /** Laid over the paths at `frostAlpha`; with no frost, the paths are as they are. */
   frost?: string;
   frostAlpha?: number;
+  /** Replaces the grass; with no ground, the grass is as it is. */
+  ground?: GroundColors;
 }
 
-/** The bunting and path colours for a season. Only Christmas changes them. */
+const christmasColors: SeasonColors = { ...christmasPalette, ground: snowGround };
+
+/** The bunting, path and ground colours for a season. Only Christmas changes them. */
 export function seasonColors(season: Season): SeasonColors {
-  return isChristmas(season) ? christmasPalette : palette;
+  return isChristmas(season) ? christmasColors : palette;
 }

@@ -314,10 +314,10 @@ export function groundBounds(map: MidwayMap): Box {
 }
 
 /** The open field round the midway, filling the view from the horizon down. */
-export function drawField(ctx: Ctx, view: Box) {
+export function drawField(ctx: Ctx, view: Box, season: Season = 'none') {
   ctx.fillStyle = palette.haze;
   ctx.fillRect(view.left, HORIZON, view.right - view.left, 6);
-  ctx.fillStyle = palette.grass;
+  ctx.fillStyle = seasonColors(season).ground?.field ?? palette.grass;
   ctx.fillRect(view.left, HORIZON + 6, view.right - view.left, Math.max(0, view.bottom - HORIZON));
 }
 
@@ -354,10 +354,15 @@ export function drawGroundLayer(
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, -bounds.left * scale, -bounds.top * scale);
 
-  // Lighter plots of grass inside the hedge, raised a little above the paths.
-  poly(ctx, rectPoints({ x: 0, y: 0, w: map.width, h: map.height }), palette.grassLight);
-  for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.grassEdge);
+  // Lighter plots of grass (or snow) inside the hedge, raised a little above the paths.
   const colors = seasonColors(season);
+  const ground = colors.ground;
+  poly(
+    ctx,
+    rectPoints({ x: 0, y: 0, w: map.width, h: map.height }),
+    ground?.plot ?? palette.grassLight,
+  );
+  for (const path of map.paths) poly(ctx, rectPoints(path, 3), ground?.edge ?? palette.grassEdge);
   for (const path of map.paths) poly(ctx, rectPoints(path), colors.path);
   if (colors.frost) {
     ctx.globalAlpha = colors.frostAlpha ?? 1;
@@ -365,8 +370,8 @@ export function drawGroundLayer(
     ctx.globalAlpha = 1;
   }
 
-  // Tufts of grass.
-  ctx.strokeStyle = palette.grassDark;
+  // Tufts of grass, or drifts in the snow.
+  ctx.strokeStyle = ground?.tuft ?? palette.grassDark;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let y = 1; y < map.height - 1; y++) {
