@@ -88,8 +88,7 @@ const MOVE_KEYS: Record<string, [number, number]> = {
   KeyD: [1, 0],
 };
 const PLAY_KEYS = new Set(['KeyE', 'Enter', 'Space']);
-const DEVCON_URL =
-  'https://tessl.io/devcon?utm_source=carnival&utm_medium=midway-billboard&utm_campaign=tessl-carnival';
+const BILLBOARD_URL = 'https://jwhensman.com';
 const MIN_QUALITY = 0.5;
 
 /** Where the player stood when they last left the midway, for this page load. */
@@ -233,7 +232,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     const point = toWorld(event);
     const booth = boothAt(point);
     if (!booth && billboardAt(point)) {
-      window.open(DEVCON_URL, '_blank', 'noopener');
+      window.open(BILLBOARD_URL, '_blank', 'noopener');
       return;
     }
     if (booth) {

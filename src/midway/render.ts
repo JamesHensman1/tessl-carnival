@@ -1,6 +1,5 @@
 import { canvasFont, theme } from '../carnival';
 import type { Season } from '../carnival/season';
-import bannerUrl from './aidevcon-banner.png';
 import {
   drawChristmasTree,
   drawStringLight,
@@ -1185,16 +1184,8 @@ const BILLBOARD_HEIGHT = 40;
  */
 const BILLBOARD_SIGN = { width: 144, height: 36, frame: 3 };
 
-let banner: HTMLImageElement | undefined;
-
-/** The AI DevCon banner, loaded the first time the billboard is drawn. */
-function bannerImage(): HTMLImageElement {
-  if (!banner) {
-    banner = new Image();
-    banner.src = bannerUrl;
-  }
-  return banner;
-}
+/** What the billboard says. */
+const BILLBOARD_TEXT = 'JWHENSMAN.COM';
 
 /** Where a billboard's posts stand, and the point its sign is centred on. */
 function billboardFrame(prop: Prop) {
@@ -1222,7 +1213,7 @@ function billboardBounds(prop: Prop): Box {
   };
 }
 
-/** The AI DevCon billboard: the event banner, lit, on two posts. Clicking it opens the event page. */
+/** The jwhensman.com billboard: a lit sign on two posts. Clicking it opens jwhensman.com. */
 function billboard(ctx: Ctx, prop: Prop, t: number) {
   const { y, left, right, centre } = billboardFrame(prop);
   poly(
@@ -1256,19 +1247,11 @@ function billboard(ctx: Ctx, prop: Prop, t: number) {
       5,
     );
     ctx.fill();
-    ctx.fillStyle = palette.ink;
-    ctx.beginPath();
-    ctx.roundRect(-width / 2, -height / 2, width, height, 3);
-    ctx.fill();
-    // Until the banner loads, the board stays plain.
-    const image = bannerImage();
-    if (image.complete && image.naturalWidth > 0) {
-      ctx.save();
-      ctx.clip();
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(image, -width / 2, -height / 2, width, height);
-      ctx.restore();
-    }
+    signBoard(ctx, BILLBOARD_TEXT, width, height, {
+      board: palette.ink,
+      edge: palette.purple,
+      text: palette.gold,
+    });
     for (let i = 0; i < 12; i++) {
       ctx.fillStyle = Math.sin(t * 4 - i * 0.7) > 0 ? palette.cream : palette.goldShade;
       ctx.beginPath();
