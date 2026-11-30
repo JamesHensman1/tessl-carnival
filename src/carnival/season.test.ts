@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   currentConditions,
   DEFAULT_SEASON,
+  toggledSeasonSearch,
   easterSunday,
   seasonFor,
   thanksgivingDay,
@@ -178,5 +179,22 @@ describe('currentConditions', () => {
 
   it('turns the default off with ?season=none', () => {
     expect(currentConditions(july, '?season=none').season).toBe('none');
+  });
+});
+
+describe('toggledSeasonSearch', () => {
+  it('turns Christmas off when it is on', () => {
+    expect(toggledSeasonSearch('', 'christmas')).toBe('?season=none');
+  });
+
+  it('turns Christmas on from any other season', () => {
+    expect(toggledSeasonSearch('?season=none', 'none')).toBe('?season=christmas');
+    expect(toggledSeasonSearch('', 'halloween')).toBe('?season=christmas');
+  });
+
+  it('keeps other parameters', () => {
+    expect(toggledSeasonSearch('?time=night&season=christmas', 'christmas')).toBe(
+      '?time=night&season=none',
+    );
   });
 });

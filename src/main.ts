@@ -7,7 +7,7 @@ import {
   toggleMuted,
   type CarnivalGame,
 } from './carnival';
-import { currentConditions } from './carnival/season';
+import { currentConditions, toggledSeasonSearch } from './carnival/season';
 import { registry } from './games';
 import { boothOrder, CHRISTMAS_GAME_ID, isChristmas } from './midway/christmas';
 import { startMidway } from './midway/midway';
@@ -36,6 +36,7 @@ function renderMidway() {
         <kbd>E</kbd> to play. <kbd>M</kbd> to mute.
       </p>
       <button class="sound-toggle" type="button"></button>
+      <button class="season-toggle" type="button"></button>
       <p class="midway-credit">
         Built with
         <a href="https://tessl.io/?utm_source=carnival&amp;utm_medium=midway-credit&amp;utm_campaign=tessl-carnival" target="_blank" rel="noopener">Tessl</a>
@@ -113,6 +114,18 @@ function renderMidway() {
     link.hidden = !game;
     if (game) link.href = `#/play/${game.id}`;
   };
+
+  const seasonButton = app.querySelector<HTMLButtonElement>('.season-toggle')!;
+  const christmasOn = isChristmas(season);
+  seasonButton.textContent = christmasOn ? '🎄 Christmas: on' : '🎄 Christmas: off';
+  seasonButton.setAttribute('aria-pressed', String(christmasOn));
+  seasonButton.setAttribute(
+    'aria-label',
+    christmasOn ? 'Turn Christmas mode off' : 'Turn Christmas mode on',
+  );
+  seasonButton.addEventListener('click', () => {
+    location.search = toggledSeasonSearch(location.search, season);
+  });
 
   const soundButton = app.querySelector<HTMLButtonElement>('.sound-toggle')!;
   const showSound = () => {
